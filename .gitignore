@@ -1,5 +1,12 @@
 .DS_Store
 node_modules/
+dist/
 .vscode/
 .idea/
 *.log
+
+# Tauri build output (keep gitignored — built locally or in CI)
+src-tauri/target/
+
+# ffmpeg sidecar binaries (45MB+ each, fetched by scripts/download-ffmpeg.sh)
+src-tauri/binaries/
