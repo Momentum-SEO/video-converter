@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>视频转 M3U8 · 技术交付</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: oklch(0.99 0.003 60);
+  --surface: oklch(0.97 0.004 60);
+  --surface-2: oklch(0.94 0.005 60);
+  --border: oklch(0.91 0.006 60);
+  --text: oklch(0.18 0.005 60);
+  --text-2: oklch(0.42 0.008 60);
+  --text-3: oklch(0.6 0.008 60);
+  --accent: oklch(0.55 0.13 240);
+  --code-bg: oklch(0.16 0.005 60);
+  --code-fg: oklch(0.96 0.003 60);
+  --code-comment: oklch(0.6 0.02 60);
+  --code-string: oklch(0.75 0.13 90);
+  --code-keyword: oklch(0.75 0.15 295);
+  --code-fn: oklch(0.75 0.14 195);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Geist", "PingFang SC", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.toc {
+  position: sticky; top: 0;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 28px 20px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.toc h4 {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--text-3); margin: 24px 0 8px;
+}
+.toc h4:first-child { margin-top: 0; }
+.toc a {
+  display: block;
+  padding: 4px 8px;
+  color: var(--text-2);
+  text-decoration: none;
+  border-radius: 4px;
+  margin: 1px -8px;
+}
+.toc a:hover { background: var(--surface-2); color: var(--text); }
+.toc .doc-title {
+  font-weight: 600; font-size: 14px; color: var(--text);
+  margin-bottom: 4px;
+  letter-spacing: -0.01em;
+}
+.toc .doc-meta {
+  font-family: "Geist Mono", monospace;
+  font-size: 10.5px; color: var(--text-3);
+  padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+main { padding: 60px 80px; max-width: 920px; }
+.doc-header { margin-bottom: 56px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+.doc-eyebrow {
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+h1 { font-size: 36px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 12px; font-weight: 700; }
+.lede { font-size: 16px; color: var(--text-2); margin: 0; max-width: 60ch; }
+h2 { font-size: 24px; letter-spacing: -0.015em; margin: 56px 0 12px; font-weight: 600; }
+h2 .num {
+  font-family: "Geist Mono", monospace;
+  font-size: 13px;
+  color: var(--text-3);
+  margin-right: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+h3 { font-size: 16px; margin: 28px 0 8px; font-weight: 600; letter-spacing: -0.005em; }
+p { margin: 0 0 14px; color: var(--text-2); }
+p strong { color: var(--text); font-weight: 600; }
+ul { padding-left: 20px; margin: 0 0 14px; color: var(--text-2); }
+ul li { margin-bottom: 6px; }
+code:not(pre code) {
+  font-family: "Geist Mono", monospace;
+  font-size: 12.5px;
+  background: var(--surface-2);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--text);
+}
+pre {
+  font-family: "Geist Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 14px 0 22px;
+}
+pre .c { color: var(--code-comment); font-style: italic; }
+pre .s { color: var(--code-string); }
+pre .k { color: var(--code-keyword); }
+pre .f { color: var(--code-fn); }
+pre .n { color: oklch(0.78 0.13 25); }
+.filename {
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  background: var(--surface-2);
+  padding: 6px 14px;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  display: inline-block;
+  margin-bottom: -2px;
+}
+.filename + pre { border-radius: 0 8px 8px 8px; margin-top: 0; }
+
+table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 13px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); background: var(--surface); }
+td { color: var(--text-2); }
+td code { font-size: 11.5px; }
+
+.callout {
+  display: grid; grid-template-columns: 32px 1fr;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  margin: 18px 0;
+}
+.callout-icon {
+  width: 28px; height: 28px;
+  border-radius: 5px;
+  background: oklch(from var(--accent) l c h / 0.13);
+  color: var(--accent);
+  display: grid; place-items: center;
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+.callout-body { font-size: 13px; }
+.callout-body p:last-child { margin-bottom: 0; }
+.callout-body strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 22px; }
+.card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+.card h3 { margin-top: 0; font-size: 14px; }
+.card .mono { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--text-3); }
+
+.tag { display: inline-block; font-family: "Geist Mono", monospace; font-size: 10.5px; padding: 2px 8px; border-radius: 3px; background: var(--surface-2); color: var(--text-2); margin-right: 6px; }
+
+.flow {
+  font-family: "Geist Mono", monospace;
+  font-size: 11.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text-2);
+  line-height: 1.8;
+  margin: 14px 0 22px;
+}
+
+footer.doc-foot {
+  margin-top: 80px; padding-top: 24px;
+  border-top: 1px solid var(--border);
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  display: flex; justify-content: space-between;
+}
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  text-decoration: none;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 24px;
+}
+.back-link:hover { color: var(--text); border-color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="toc">
+  <div class="doc-title">视频转 M3U8</div>
+  <div class="doc-meta">技术交付 · v1.0 · 2026-05-08</div>
+
+  <h4>架构</h4>
+  <a href="#stack">技术栈选型</a>
+  <a href="#structure">项目结构</a>
+  <a href="#data-flow">数据流</a>
+
+  <h4>FFmpeg 集成</h4>
+  <a href="#ffmpeg-binary">二进制打包</a>
+  <a href="#ffmpeg-cmd">转码命令</a>
+  <a href="#ffmpeg-progress">进度解析</a>
+  <a href="#ffmpeg-hwaccel">硬件加速</a>
+
+  <h4>IPC 协议</h4>
+  <a href="#ipc-commands">命令清单</a>
+  <a href="#ipc-events">事件流</a>
+
+  <h4>CDN 上传</h4>
+  <a href="#cdn-providers">支持的服务商</a>
+  <a href="#cdn-flow">上传流程</a>
+  <a href="#cdn-config">配置示例</a>
+
+  <h4>打包发布</h4>
+  <a href="#build">构建命令</a>
+  <a href="#sign">签名公证</a>
+  <a href="#update">自动更新</a>
+</aside>
+
+<main>
+<a href="index.html" class="back-link">← 返回原型</a>
+
+<header class="doc-header">
+  <div class="doc-eyebrow">DEVELOPER HANDOFF · v1.0</div>
+  <h1>视频转 M3U8 桌面工具<br/>技术交付文档</h1>
+  <p class="lede">本文档描述把当前 React 原型实装为可用桌面 App 的全部技术决策、关键代码和发布流程。预期开发周期 2–3 周。</p>
+</header>
+
+<h2 id="stack"><span class="num">01</span>技术栈选型</h2>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>桌面壳 · Tauri 2.0</h3>
+    <p>Rust 主进程,WebView 渲染前端。安装包 5–15 MB,内存占用 50–100 MB。</p>
+    <span class="tag">Rust 1.78+</span>
+    <span class="tag">WebView2 / WKWebView</span>
+  </div>
+  <div class="card">
+    <h3>前端 · 复用现有原型</h3>
+    <p>React 18 + JSX。<code>app.jsx</code> 中模拟进度的 setInterval 替换为订阅 Tauri 事件即可。</p>
+    <span class="tag">React 18.3</span>
+    <span class="tag">复用率 95%</span>
+  </div>
+  <div class="card">
+    <h3>转码引擎 · FFmpeg 6.1</h3>
+    <p>静态二进制随包内置,按平台分别打包。Rust 通过 <code>std::process::Command</code> 调用并解析 stderr。</p>
+    <span class="tag">libx264</span>
+    <span class="tag">libx265</span>
+    <span class="tag">videotoolbox / nvenc</span>
+  </div>
+  <div class="card">
+    <h3>CDN SDK</h3>
+    <p>Rust 直接走 HTTP API,不依赖云厂商 SDK,体积最小。</p>
+    <span class="tag">阿里云 OSS</span>
+    <span class="tag">腾讯云 COS</span>
+    <span class="tag">AWS S3</span>
+  </div>
+</div>
+
+<h2 id="structure"><span class="num">02</span>项目结构</h2>
+
+<div class="filename">project root</div>
+<pre>m3u8-converter/
+├── <span class="k">src/</span>                     <span class="c"># 前端 (复用现有原型)</span>
+│   ├── index.html
+│   ├── app.jsx
+│   ├── conversion.jsx
+│   ├── views.jsx
+│   ├── log-drawer.jsx
+│   └── styles.css
+├── <span class="k">src-tauri/</span>              <span class="c"># Rust 主进程</span>
+│   ├── src/
+│   │   ├── main.rs           <span class="c"># 入口 + 命令注册</span>
+│   │   ├── ffmpeg.rs         <span class="c"># 转码调度 + 进度解析</span>
+│   │   ├── queue.rs          <span class="c"># 任务队列 + 并发控制</span>
+│   │   ├── cdn/
+│   │   │   ├── mod.rs        <span class="c"># Provider trait</span>
+│   │   │   ├── oss.rs        <span class="c"># 阿里云</span>
+│   │   │   ├── cos.rs        <span class="c"># 腾讯云</span>
+│   │   │   └── s3.rs         <span class="c"># AWS</span>
+│   │   └── store.rs          <span class="c"># 配置 + 历史记录持久化</span>
+│   ├── binaries/             <span class="c"># 内置 FFmpeg</span>
+│   │   ├── ffmpeg-aarch64-apple-darwin
+│   │   ├── ffmpeg-x86_64-apple-darwin
+│   │   ├── ffmpeg-x86_64-pc-windows-msvc.exe
+│   │   └── ffmpeg-x86_64-unknown-linux-gnu
+│   ├── icons/
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+└── package.json
+</pre>
+
+<h2 id="data-flow"><span class="num">03</span>数据流</h2>
+
+<div class="flow">┌──────────────────┐         ┌─────────────────┐        ┌──────────────┐
+│   React UI       │ invoke  │  Tauri Rust     │ spawn  │   FFmpeg     │
+│  (现有原型)      │ ──────▶ │  (queue + ipc)  │ ─────▶ │  子进程      │
+│                  │         │                 │        │              │
+│                  │ ◀────── │                 │ ◀───── │  stderr      │
+└──────────────────┘ events  └─────────────────┘ pipe   └──────────────┘
+        ▲                            │
+        │                            ▼
+        │                    ┌──────────────┐
+        │                    │  CDN 上传    │
+        │  uploaded event    │  (阿里云/腾讯│
+        └────────────────────┤   云/S3)    │
+                             └──────────────┘</div>
+
+<h2 id="ffmpeg-binary"><span class="num">04</span>FFmpeg 二进制打包</h2>
+
+<p>从 <strong>BtbN/FFmpeg-Builds</strong> 或 <strong>evermeet.cx</strong> 下载预编译静态二进制,分别打包到 <code>src-tauri/binaries/</code>。Tauri 在 <code>tauri.conf.json</code> 中声明为 sidecar 后会按当前操作系统自动定位。</p>
+
+<div class="filename">src-tauri/tauri.conf.json</div>
+<pre>{
+  <span class="s">"tauri"</span>: {
+    <span class="s">"bundle"</span>: {
+      <span class="s">"externalBin"</span>: [<span class="s">"binaries/ffmpeg"</span>]
+    },
+    <span class="s">"allowlist"</span>: {
+      <span class="s">"shell"</span>: { <span class="s">"sidecar"</span>: <span class="k">true</span>, <span class="s">"scope"</span>: [{ <span class="s">"name"</span>: <span class="s">"binaries/ffmpeg"</span>, <span class="s">"sidecar"</span>: <span class="k">true</span> }] }
+    }
+  }
+}</pre>
+
+<div class="callout">
+  <div class="callout-icon">!</div>
+  <div class="callout-body">
+    <strong>许可证提示</strong>
+    <p>FFmpeg 默认 LGPL 编译版可商用闭源分发。若启用 <code>--enable-gpl</code>(libx264 / libx265),整个产品需以 GPL 兼容方式分发或与上游 confirm 商业授权。运营内部工具不外发,无影响。</p>
+  </div>
+</div>
+
+<h2 id="ffmpeg-cmd"><span class="num">05</span>转码命令(单条多档位)</h2>
+
+<p>用 <code>filter_complex</code> 一次输出 1080p / 720p / 480p 三档 + 音频复用,再加 <code>hls</code> 输出生成 master.m3u8。性能上比起多次调用快 30–40%。</p>
+
+<div class="filename">src-tauri/src/ffmpeg.rs</div>
+<pre><span class="k">pub fn</span> <span class="f">build_args</span>(input: &amp;Path, out_dir: &amp;Path, cfg: &amp;Config) -&gt; <span class="k">Vec</span>&lt;String&gt; {
+    <span class="k">let mut</span> args = vec![
+        <span class="s">"-hide_banner"</span>, <span class="s">"-y"</span>,
+        <span class="s">"-i"</span>, input.to_str().unwrap(),
+    ].<span class="f">into_iter</span>().<span class="f">map</span>(String::<span class="f">from</span>).<span class="f">collect</span>::&lt;<span class="k">Vec</span>&lt;_&gt;&gt;();
+
+    <span class="c">// 多码率分流</span>
+    <span class="k">let</span> splits = cfg.renditions.<span class="f">len</span>();
+    <span class="k">let</span> filter = <span class="k">format!</span>(
+        <span class="s">"[0:v]split={n}{labels};{scales}"</span>,
+        n = splits,
+        labels = (<span class="n">0</span>..splits).<span class="f">map</span>(|i| <span class="k">format!</span>(<span class="s">"[v{}]"</span>, i)).<span class="f">collect</span>::&lt;String&gt;(),
+        scales = cfg.renditions.<span class="f">iter</span>().<span class="f">enumerate</span>()
+            .<span class="f">map</span>(|(i, r)| <span class="k">format!</span>(<span class="s">"[v{}]scale={}:{}[r{}]"</span>, i, r.w, r.h, i))
+            .<span class="f">collect</span>::&lt;<span class="k">Vec</span>&lt;_&gt;&gt;().<span class="f">join</span>(<span class="s">";"</span>),
+    );
+    args.<span class="f">extend</span>([<span class="s">"-filter_complex"</span>.<span class="f">into</span>(), filter]);
+
+    <span class="k">for</span> (i, r) <span class="k">in</span> cfg.renditions.<span class="f">iter</span>().<span class="f">enumerate</span>() {
+        args.<span class="f">extend</span>([
+            <span class="s">"-map"</span>.<span class="f">into</span>(), <span class="k">format!</span>(<span class="s">"[r{}]"</span>, i),
+            <span class="s">"-map"</span>.<span class="f">into</span>(), <span class="s">"a:0?"</span>.<span class="f">into</span>(),
+            <span class="k">format!</span>(<span class="s">"-c:v:{}"</span>, i), cfg.<span class="f">video_codec</span>(),  <span class="c">// h264_videotoolbox / h264_nvenc / libx264</span>
+            <span class="k">format!</span>(<span class="s">"-b:v:{}"</span>, i), <span class="k">format!</span>(<span class="s">"{}k"</span>, r.bitrate_kbps),
+        ]);
+    }
+
+    args.<span class="f">extend</span>([
+        <span class="s">"-c:a"</span>.<span class="f">into</span>(), <span class="s">"aac"</span>.<span class="f">into</span>(), <span class="s">"-b:a"</span>.<span class="f">into</span>(), <span class="s">"128k"</span>.<span class="f">into</span>(),
+        <span class="s">"-f"</span>.<span class="f">into</span>(), <span class="s">"hls"</span>.<span class="f">into</span>(),
+        <span class="s">"-hls_time"</span>.<span class="f">into</span>(), cfg.segment.<span class="f">to_string</span>(),
+        <span class="s">"-hls_segment_type"</span>.<span class="f">into</span>(), <span class="s">"mpegts"</span>.<span class="f">into</span>(),
+        <span class="s">"-hls_list_size"</span>.<span class="f">into</span>(), <span class="s">"0"</span>.<span class="f">into</span>(),
+        <span class="s">"-master_pl_name"</span>.<span class="f">into</span>(), <span class="s">"master.m3u8"</span>.<span class="f">into</span>(),
+        <span class="s">"-var_stream_map"</span>.<span class="f">into</span>(), <span class="f">var_stream_map</span>(splits),
+        <span class="f">format!</span>(<span class="s">"{}/v%v/index.m3u8"</span>, out_dir.<span class="f">display</span>()),
+    ]);
+    args
+}</pre>
+
+<h2 id="ffmpeg-progress"><span class="num">06</span>进度解析</h2>
+
+<p>FFmpeg 通过 <code>-progress pipe:2</code> 输出 key=value 格式,比解析 stderr 文本稳定得多。</p>
+
+<div class="filename">src-tauri/src/ffmpeg.rs</div>
+<pre><span class="k">use</span> tokio::io::{AsyncBufReadExt, BufReader};
+<span class="k">use</span> tokio::process::Command;
+
+<span class="k">pub async fn</span> <span class="f">transcode</span>(
+    task_id: String,
+    input: PathBuf,
+    out_dir: PathBuf,
+    cfg: Config,
+    app: tauri::AppHandle,
+) -&gt; <span class="k">Result</span>&lt;(), Error&gt; {
+    <span class="k">let mut</span> args = <span class="f">build_args</span>(&amp;input, &amp;out_dir, &amp;cfg);
+    args.<span class="f">extend</span>([<span class="s">"-progress"</span>.<span class="f">into</span>(), <span class="s">"pipe:2"</span>.<span class="f">into</span>()]);
+
+    <span class="k">let mut</span> child = Command::<span class="f">new</span>(<span class="f">ffmpeg_path</span>())
+        .<span class="f">args</span>(&amp;args)
+        .<span class="f">stderr</span>(Stdio::piped())
+        .<span class="f">spawn</span>()?;
+
+    <span class="k">let</span> stderr = child.stderr.<span class="f">take</span>().unwrap();
+    <span class="k">let mut</span> reader = BufReader::<span class="f">new</span>(stderr).<span class="f">lines</span>();
+
+    <span class="k">while let</span> <span class="f">Some</span>(line) = reader.<span class="f">next_line</span>().<span class="k">await</span>? {
+        <span class="k">if let</span> <span class="f">Some</span>((k, v)) = line.<span class="f">split_once</span>(<span class="s">'='</span>) {
+            <span class="k">match</span> k {
+                <span class="s">"out_time_ms"</span> =&gt; { <span class="c">/* compute pct vs duration */</span> }
+                <span class="s">"fps"</span>           =&gt; { app.<span class="f">emit</span>(<span class="s">"task:fps"</span>, (&amp;task_id, v))?; }
+                <span class="s">"bitrate"</span>       =&gt; { app.<span class="f">emit</span>(<span class="s">"task:bitrate"</span>, (&amp;task_id, v))?; }
+                <span class="s">"speed"</span>         =&gt; { app.<span class="f">emit</span>(<span class="s">"task:speed"</span>, (&amp;task_id, v))?; }
+                <span class="s">"progress"</span> <span class="k">if</span> v == <span class="s">"end"</span> =&gt; {
+                    app.<span class="f">emit</span>(<span class="s">"task:done"</span>, &amp;task_id)?;
+                }
+                _ =&gt; {}
+            }
+        }
+    }
+    <span class="f">Ok</span>(())
+}</pre>
+
+<h2 id="ffmpeg-hwaccel"><span class="num">07</span>硬件加速分发</h2>
+
+<table>
+<thead><tr><th>平台</th><th>编码器</th><th>检测命令</th></tr></thead>
+<tbody>
+<tr><td>macOS (M 系列 / Intel)</td><td><code>h264_videotoolbox</code> / <code>hevc_videotoolbox</code></td><td>固定可用</td></tr>
+<tr><td>Windows + NVIDIA</td><td><code>h264_nvenc</code> / <code>hevc_nvenc</code></td><td><code>ffmpeg -encoders | grep nvenc</code></td></tr>
+<tr><td>Windows + AMD</td><td><code>h264_amf</code> / <code>hevc_amf</code></td><td><code>ffmpeg -encoders | grep amf</code></td></tr>
+<tr><td>Windows + Intel</td><td><code>h264_qsv</code> / <code>hevc_qsv</code></td><td><code>ffmpeg -init_hw_device qsv</code></td></tr>
+<tr><td>Fallback</td><td><code>libx264</code> / <code>libx265</code></td><td>软编码,任何平台</td></tr>
+</tbody>
+</table>
+
+<p>App 启动时探测一次,把可用编码器存到 <code>store.rs</code>;UI 上"硬件加速"开关只在检测通过时可勾选。</p>
+
+<h2 id="ipc-commands"><span class="num">08</span>IPC 命令清单</h2>
+
+<table>
+<thead><tr><th>命令</th><th>方向</th><th>载荷</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>add_files</code></td><td>UI → Rust</td><td><code>{ paths: string[] }</code></td><td>添加到队列,立即返回任务 ID 列表</td></tr>
+<tr><td><code>start_queue</code></td><td>UI → Rust</td><td>—</td><td>启动调度器,按 <code>parallel</code> 配置并发</td></tr>
+<tr><td><code>cancel_task</code></td><td>UI → Rust</td><td><code>{ id: string }</code></td><td>SIGTERM 子进程,清理已写切片</td></tr>
+<tr><td><code>retry_task</code></td><td>UI → Rust</td><td><code>{ id: string }</code></td><td>从已生成切片续转(基于 segment index)</td></tr>
+<tr><td><code>get_log</code></td><td>UI → Rust</td><td><code>{ id: string }</code></td><td>读取该任务持久化日志(用于日志抽屉)</td></tr>
+<tr><td><code>open_output_dir</code></td><td>UI → Rust</td><td><code>{ id: string }</code></td><td>系统文件管理器中打开</td></tr>
+<tr><td><code>set_config</code></td><td>UI → Rust</td><td><code>Config</code></td><td>持久化转码参数</td></tr>
+<tr><td><code>set_cdn</code></td><td>UI → Rust</td><td><code>CdnConfig</code></td><td>持久化 CDN 凭证 (AccessKey 加密保存)</td></tr>
+</tbody>
+</table>
+
+<h2 id="ipc-events"><span class="num">09</span>事件流(Rust → UI)</h2>
+
+<pre><span class="c">// 单文件状态变化</span>
+<span class="s">"task:status"</span>     { id, status: <span class="s">"queued"</span>|<span class="s">"converting"</span>|<span class="s">"uploading_cdn"</span>|<span class="s">"uploaded"</span>|<span class="s">"failed"</span> }
+<span class="s">"task:progress"</span>   { id, pct: <span class="n">0</span>–<span class="n">100</span>, eta_sec, fps, bitrate_kbps, speed }
+<span class="s">"task:log"</span>        { id, line: <span class="s">"frame=...."</span> }              <span class="c">// 增量日志,UI 抽屉订阅</span>
+<span class="s">"task:done"</span>       { id, output_path, master_m3u8, size }
+<span class="s">"task:failed"</span>     { id, error: <span class="s">"音轨缺失"</span>, code: <span class="n">2</span> }
+
+<span class="c">// CDN 上传</span>
+<span class="s">"upload:progress"</span> { id, pct, speed_kbps }
+<span class="s">"upload:done"</span>     { id, cdn_url }
+
+<span class="c">// 系统级</span>
+<span class="s">"system:disk"</span>     { free_gb, total_gb, output_dir }   <span class="c">// 每 30s 一次</span>
+<span class="s">"system:cpu"</span>      { cpu_pct, gpu_pct }                 <span class="c">// 状态栏数字</span></pre>
+
+<h2 id="cdn-providers"><span class="num">10</span>CDN 服务商抽象</h2>
+
+<div class="filename">src-tauri/src/cdn/mod.rs</div>
+<pre><span class="k">#[async_trait]</span>
+<span class="k">pub trait</span> CdnProvider: Send + Sync {
+    <span class="k">async fn</span> <span class="f">upload</span>(&amp;self, key: &amp;str, file: &amp;Path,
+                     on_progress: <span class="k">impl</span> Fn(u64, u64)) -&gt; <span class="k">Result</span>&lt;String, Error&gt;;
+    <span class="k">async fn</span> <span class="f">delete</span>(&amp;self, key: &amp;str) -&gt; <span class="k">Result</span>&lt;(), Error&gt;;
+    <span class="k">fn</span> <span class="f">public_url</span>(&amp;self, key: &amp;str) -&gt; String;
+}
+
+<span class="k">pub enum</span> Provider {
+    <span class="f">AliyunOss</span>(oss::OssClient),
+    <span class="f">TencentCos</span>(cos::CosClient),
+    <span class="f">AwsS3</span>(s3::S3Client),
+}</pre>
+
+<h2 id="cdn-flow"><span class="num">11</span>上传流程</h2>
+
+<p>每个任务输出一个文件夹(master.m3u8 + N 个 .ts 切片 + 缩略图)。上传按以下顺序保证 m3u8 引用有效时所有切片都已就位:</p>
+
+<div class="flow">1. 列出文件夹中所有 .ts 切片
+2. 并发上传切片(默认 4 个并发,每个有进度回调)
+3. 切片全部成功后再上传 master.m3u8 + index.m3u8
+4. 触发 upload:done,cdn_url = {prefix}/{naming-pattern}/master.m3u8</div>
+
+<div class="callout">
+  <div class="callout-icon">!</div>
+  <div class="callout-body">
+    <strong>失败重试策略</strong>
+    <p>切片上传指数退避(1s, 2s, 4s, 8s),单切片重试 3 次后整任务标失败但保留已上传部分,允许 UI 上"重试上传"接续。</p>
+  </div>
+</div>
+
+<h2 id="cdn-config"><span class="num">12</span>配置示例(阿里云 OSS)</h2>
+
+<pre>{
+  <span class="s">"provider"</span>: <span class="s">"aliyun_oss"</span>,
+  <span class="s">"endpoint"</span>: <span class="s">"oss-cn-hangzhou.aliyuncs.com"</span>,
+  <span class="s">"bucket"</span>:   <span class="s">"my-video-bucket"</span>,
+  <span class="s">"access_key_id"</span>:     <span class="s">"LTAI....."</span>,
+  <span class="s">"access_key_secret"</span>: <span class="s">"$encrypted$"</span>,    <span class="c">// 用 keyring crate 存到系统钥匙串</span>
+  <span class="s">"prefix"</span>:   <span class="s">"video/{date}/{name}"</span>,
+  <span class="s">"public_domain"</span>: <span class="s">"https://cdn.example.com"</span>
+}</pre>
+
+<h2 id="build"><span class="num">13</span>构建命令</h2>
+
+<pre><span class="c"># 开发</span>
+<span class="f">pnpm</span> tauri dev
+
+<span class="c"># macOS Universal</span>
+<span class="f">pnpm</span> tauri build --target universal-apple-darwin
+
+<span class="c"># Windows x64</span>
+<span class="f">pnpm</span> tauri build --target x86_64-pc-windows-msvc
+
+<span class="c"># 输出</span>
+<span class="c"># macOS:    src-tauri/target/release/bundle/dmg/M3U8 Converter_1.0.0_universal.dmg</span>
+<span class="c"># Windows:  src-tauri/target/release/bundle/msi/M3U8 Converter_1.0.0_x64_zh-CN.msi</span></pre>
+
+<h2 id="sign"><span class="num">14</span>签名 / 公证</h2>
+
+<table>
+<thead><tr><th>平台</th><th>需求</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>macOS</td><td>Apple Developer ID + 公证 (notarytool)</td><td>否则首次启动会提示"无法验证开发者"。运营内部分发可以忽略,让用户右键打开。</td></tr>
+<tr><td>Windows</td><td>EV Code Signing (推荐) 或 OV</td><td>未签名会触发 SmartScreen 警告,但不阻止运行。</td></tr>
+</tbody>
+</table>
+
+<h2 id="update"><span class="num">15</span>自动更新</h2>
+
+<p>用 Tauri 内置 updater 插件,把 <code>latest.json</code> 静态文件托管到自己的 OSS / GitHub Releases:</p>
+
+<pre>{
+  <span class="s">"version"</span>: <span class="s">"1.0.1"</span>,
+  <span class="s">"notes"</span>: <span class="s">"修复批量取消时偶发崩溃"</span>,
+  <span class="s">"pub_date"</span>: <span class="s">"2026-05-15T00:00:00Z"</span>,
+  <span class="s">"platforms"</span>: {
+    <span class="s">"darwin-aarch64"</span>: { <span class="s">"signature"</span>: <span class="s">"...."</span>, <span class="s">"url"</span>: <span class="s">"https://...m3u8-converter_1.0.1_aarch64.app.tar.gz"</span> },
+    <span class="s">"windows-x86_64"</span>: { <span class="s">"signature"</span>: <span class="s">"...."</span>, <span class="s">"url"</span>: <span class="s">"https://...m3u8-converter_1.0.1_x64.msi"</span> }
+  }
+}</pre>
+
+<footer class="doc-foot">
+  <span>视频转 M3U8 · v1.0 · 技术交付文档</span>
+  <span>预计实装周期 2–3 周</span>
+</footer>
+
+</main>
+</div>
+</body>
+</html>
